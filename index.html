@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResikRemind Ultra - Fully Functional</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root { --primary: #6b8e6b; --soft-green: #eef5ee; --white: #ffffff; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7f4; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .app-container { background: var(--white); width: 100%; max-width: 414px; height: 85vh; border-radius: 40px; box-shadow: 0 30px 60px rgba(0,0,0,0.1); display: flex; flex-direction: column; position: relative; overflow: hidden; border: 1px solid #e0e0e0; }
+        
+        header { padding: 40px 25px 50px; background: var(--primary); color: white; border-bottom-left-radius: 35px; border-bottom-right-radius: 35px; }
+        .main-scroll { flex: 1; overflow-y: auto; padding: 0 20px 100px; margin-top: -30px; }
+
+        /* Module 1: Score */
+        .score-card { background: white; padding: 20px; border-radius: 25px; display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .circle { width: 50px; height: 50px; border-radius: 50%; border: 4px solid var(--soft-green); border-top-color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); }
+
+        /* Module 2: Category Filter (SEKARANG BISA DIPENCET) */
+        .category-row { display: flex; gap: 10px; margin-bottom: 25px; overflow-x: auto; padding-bottom: 5px; }
+        .cat-btn { background: white; padding: 10px 18px; border-radius: 15px; font-size: 0.75rem; font-weight: 600; color: #777; border: 1px solid #eee; cursor: pointer; white-space: nowrap; transition: 0.3s; }
+        .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Module 3: List */
+        .item-card { background: white; padding: 18px; border-radius: 22px; margin-bottom: 12px; display: flex; align-items: center; gap: 15px; border: 1px solid #f0f0f0; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .item-icon { width: 45px; height: 45px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        .item-info { flex: 1; }
+        .item-info h4 { margin: 0; font-size: 0.9rem; }
+
+        /* Bottom Nav & FAB */
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 75px; background: white; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #eee; }
+        .nav-item { text-align: center; color: #ccc; cursor: pointer; transition: 0.3s; }
+        .nav-item.active { color: var(--primary); }
+        .add-fab { position: absolute; bottom: 90px; right: 25px; background: var(--primary); color: white; width: 55px; height: 55px; border-radius: 18px; border: none; font-size: 24px; cursor: pointer; box-shadow: 0 10px 20px rgba(107,142,107,0.3); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.2); backdrop-filter: blur(5px); justify-content: center; align-items: center; z-index: 100; }
+        .modal-box { background: white; width: 80%; padding: 30px; border-radius: 30px; text-align: center; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid #eee; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <p id="fullDate" style="margin:0; font-size:0.8rem; opacity:0.9;">MEMUAT...</p>
+        <h1 id="digitalClock" style="margin:5px 0 0; font-size:1.6rem; font-weight:800;">00.00</h1>
+    </header>
+
+    <div class="main-scroll" id="homePage">
+        <div class="score-card">
+            <div class="circle" id="score">85</div>
+            <div><h4 style="margin:0; font-size:0.9rem;">Eco Score</h4><p style="margin:0; font-size:0.7rem; color:#888;">Lingkunganmu Terjaga!</p></div>
+        </div>
+
+        <div class="category-row">
+            <div class="cat-btn active" onclick="filterData('Semua', this)">Semua</div>
+            <div class="cat-btn" onclick="filterData('Organik', this)">Organik</div>
+            <div class="cat-btn" onclick="filterData('Anorganik', this)">Anorganik</div>
+            <div class="cat-btn" onclick="filterData('B3', this)">B3</div>
+        </div>
+
+        <div id="listContainer"></div>
+    </div>
+
+    <!-- Halaman Lain (Konten Kosong untuk Demo) -->
+    <div id="eduPage" style="display:none; padding:100px 20px; text-align:center;"><h2>📚 Materi Edukasi</h2><p>Pelajari cara memilah sampah.</p></div>
+    <div id="petaPage" style="display:none; padding:100px 20px; text-align:center;"><h2>📍 Peta TPS</h2><p>Lokasi pembuangan terdekat.</p></div>
+
+    <button class="add-fab" onclick="openM()">+</button>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="nav('homePage', this)"><span>🏠</span><br><label style="font-size:0.6rem; font-weight:700;">HOME</label></div>
+        <div class="nav-item" onclick="nav('eduPage', this)"><span>📚</span><br><label style="font-size:0.6rem; font-weight:700;">EDU</label></div>
+        <div class="nav-item" onclick="nav('petaPage', this)"><span>📍</span><br><label style="font-size:0.6rem; font-weight:700;">PETA</label></div>
+    </div>
+</div>
+
+<div class="modal" id="modal">
+    <div class="modal-box">
+        <h3>Agenda Baru</h3>
+        <input type="text" id="inT" placeholder="Jenis Sampah...">
+        <select id="inD"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select>
+        <input type="time" id="inTm">
+        <button onclick="save()" style="background:var(--primary); color:white; border:none; width:100%; padding:12px; border-radius:12px; font-weight:700; cursor:pointer;">Simpan</button>
+        <p onclick="openM()" style="color:#aaa; cursor:pointer; margin-top:15px; font-size:0.8rem;">Batal</p>
+    </div>
+</div>
+
+<script>
+    // 1. JAM & TANGGAL
+    function tick() {
+        const n = new Date();
+        document.getElementById('fullDate').innerText = n.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long'}).toUpperCase();
+        document.getElementById('digitalClock').innerText = n.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', hour12:false}).replace(':', '.');
+    }
+    setInterval(tick, 1000); tick();
+
+    // 2. NAVIGASI BAWAH (AKTIF)
+    function nav(id, el) {
+        document.getElementById('homePage').style.display = 'none';
+        document.getElementById('eduPage').style.display = 'none';
+        document.getElementById('petaPage').style.display = 'none';
+        document.getElementById(id).style.display = 'block';
+        
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelector('.add-fab').style.display = (id === 'homePage') ? 'block' : 'none';
+    }
+
+    // 3. LOGIKA FILTER KATEGORI (AKTIF)
+    let db = JSON.parse(localStorage.getItem('resik_ultra_final')) || [];
+    let currentFilter = 'Semua';
+
+    function filterData(cat, el) {
+        currentFilter = cat;
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        draw();
+    }
+
+    function draw() {
+        const cont = document.getElementById('listContainer');
+        cont.innerHTML = '';
+        
+        // Saring data berdasarkan kategori yang diklik
+        const filtered = db.filter(item => 
+            currentFilter === 'Semua' || item.type.toLowerCase().includes(currentFilter.toLowerCase())
+        );
+
+        if(filtered.length === 0) {
+            cont.innerHTML = `<p style="text-align:center; color:#ccc; margin-top:50px;">Tidak ada jadwal ${currentFilter}.</p>`;
+        }
+
+        filtered.forEach((item, i) => {
+            let ico = "♻️", bg = "#f0f0f0";
+            if(item.type.toLowerCase().includes("organik")) { ico = "🍃"; bg = "#e8f5e9"; }
+            if(item.type.toLowerCase().includes("anorganik") || item.type.toLowerCase().includes("plastik")) { ico = "🥤"; bg = "#e3f2fd"; }
+            if(item.type.toLowerCase().includes("b3")) { ico = "⚠️"; bg = "#fff3e0"; }
+
+            cont.innerHTML += `
+                <div class="item-card">
+                    <div class="item-icon" style="background:${bg}">${ico}</div>
+                    <div class="item-info"><h4>${item.type}</h4><p>${item.day} • ${item.time.replace(':', '.')} WIB</p></div>
+                    <button onclick="remove(${i})" style="border:none; background:none; color:#ff7675; cursor:pointer;">✕</button>
+                </div>
+            `;
+        });
+    }
+
+    function openM() { const m = document.getElementById('modal'); m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; }
+
+    function save() {
+        const t = document.getElementById('inT').value, d = document.getElementById('inD').value, tm = document.getElementById('inTm').value;
+        if(t && tm) {
+            db.push({type:t, day:d, time:tm});
+            localStorage.setItem('resik_ultra_final', JSON.stringify(db));
+            draw(); openM(); document.getElementById('inT').value = "";
+        }
+    }
+
+    function remove(i) { db.splice(i, 1); localStorage.setItem('resik_ultra_final', JSON.stringify(db)); draw(); }
+
+    draw();
+</script>
+
+</body>
+</html>
